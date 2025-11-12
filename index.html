@@ -1,0 +1,452 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Job Budget Splitter – Live</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root { --bg:#0b0c10; --card:#111317; --muted:#1a1d24; --text:#e9edf1; --accent:#42b883; --warn:#ffb020; --danger:#ff5d5d; }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+    .container{max-width:1100px;margin:32px auto;padding:0 16px}
+    .grid{display:grid;gap:16px}
+    .cols-2{grid-template-columns:1.2fr .8fr}
+    .card{background:var(--card);border:1px solid #1e2230;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    .card h2{margin:0 0 12px;font-size:18px}
+    .section{padding:18px 18px 16px}
+    label{display:block;font-size:12px;opacity:.9;margin-bottom:6px}
+    input,select,button,textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2a2f3f;background:var(--muted);color:var(--text)}
+    input[type="number"]{appearance:textfield}
+    button{cursor:pointer;background:var(--accent);border:none;font-weight:700}
+    button.secondary{background:#2b2f40}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+    .pill{display:inline-flex;align-items:center;gap:8px;background:#1e2230;padding:8px 10px;border-radius:999px;font-size:12px}
+    .muted{opacity:.8}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;border-bottom:1px solid #242a3a;font-size:13px}
+    th{text-align:left;opacity:.9}
+    .right{text-align:right}
+    .center{text-align:center}
+    .flex{display:flex;align-items:center;gap:12px}
+    .between{justify-content:space-between}
+    .danger{color:var(--danger)}
+    .warn{color:var(--warn)}
+    .mini{font-size:12px}
+    .spacer{height:8px}
+    .footer{opacity:.6;font-size:12px;text-align:center;margin:18px 0}
+    .badge{padding:6px 8px;border:1px solid #2a2f3f;border-radius:8px;background:#171a23;font-size:12px}
+    .thumb{width:44px;height:44px;border-radius:8px;object-fit:cover;border:1px solid #2a2f3f}
+    .sticky{position:sticky;top:12px}
+  </style>
+</head>
+<body>
+  <div class="container grid cols-2">
+    <!-- Left: Entry + Items -->
+    <div class="grid" style="align-content:start; gap:16px;">
+      <div class="card section">
+        <div class="flex between">
+          <h2>Job Setup</h2>
+          <span class="badge" id="jobIdBadge">job: –</span>
+        </div>
+        <div class="row">
+          <div>
+            <label>Total Job Price (£)</label>
+            <input id="totalPrice" type="number" min="0" step="0.01" placeholder="12000" />
+          </div>
+          <div>
+            <label>Job Name</label>
+            <input id="jobName" type="text" placeholder="St George Estate – Cedar Room" />
+          </div>
+        </div>
+        <div class="spacer"></div>
+        <div class="row">
+          <div>
+            <label>Your name (participant)</label>
+            <input id="participantName" type="text" placeholder="Henry" />
+          </div>
+          <div>
+            <label>Room (optional)</label>
+            <input id="roomName" type="text" placeholder="Phase / Room / Lot" />
+          </div>
+        </div>
+        <div class="spacer"></div>
+        <div class="row">
+          <button id="createJob">Create / Switch Job</button>
+          <button class="secondary" id="saveJobMeta">Save Job Meta</button>
+        </div>
+        <p class="mini muted" style="margin-top:10px">Pro tip: your name is remembered on this device. Create multiple jobs and switch between them.</p>
+      </div>
+
+      <div class="card section">
+        <h2>Add Item</h2>
+        <div class="row3">
+          <div>
+            <label>Category</label>
+            <select id="category">
+              <option value="Wages">Wages</option>
+              <option value="Materials">Materials</option>
+              <option value="Misc">Miscellaneous</option>
+            </select>
+          </div>
+          <div>
+            <label>Amount (£)</label>
+            <input id="amount" type="number" min="0" step="0.01" placeholder="0.00" />
+          </div>
+          <div>
+            <label>Date</label>
+            <input id="date" type="date" />
+          </div>
+        </div>
+        <div class="spacer"></div>
+        <label>Note (what is this?)</label>
+        <input id="note" type="text" placeholder="3x labour days @ £320 / Screws & fixings / Fuel…" />
+        <div class="spacer"></div>
+        <label>Receipt Photo (optional)</label>
+        <input id="photo" type="file" accept="image/*" />
+        <div class="spacer"></div>
+        <div class="row">
+          <button id="addItem">Add Item</button>
+          <button class="secondary" id="resetForm" type="button">Reset</button>
+        </div>
+      </div>
+
+      <div class="card section">
+        <div class="flex between">
+          <h2>Items</h2>
+          <span class="pill"><span id="itemCount">0</span> items</span>
+        </div>
+        <table id="itemsTable">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Person</th>
+              <th>Category</th>
+              <th>Note</th>
+              <th class="right">Amount (£)</th>
+              <th class="center">Photo</th>
+              <th class="center">×</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Right: Summary + Charts -->
+    <div class="grid sticky" style="top:16px; gap:16px">
+      <div class="card section">
+        <h2>Summary</h2>
+        <div class="flex between">
+          <div>
+            <div class="pill">Job: <strong id="jobNameDisplay" style="margin-left:6px">–</strong></div>
+            <div class="spacer"></div>
+            <div class="muted mini">Job ID: <span id="jobIdDisplay">–</span></div>
+          </div>
+          <div style="text-align:right">
+            <div class="muted mini">Total Job Price</div>
+            <div style="font-size:24px;font-weight:700">£<span id="totalPriceDisplay">0.00</span></div>
+          </div>
+        </div>
+        <div class="spacer"></div>
+        <div class="row">
+          <div class="card section" style="background:#0f1219">
+            <div class="muted mini">Spent</div>
+            <div style="font-size:22px;font-weight:700">£<span id="spentDisplay">0.00</span></div>
+          </div>
+          <div class="card section" style="background:#0f1219">
+            <div class="muted mini">Remaining</div>
+            <div style="font-size:22px;font-weight:700">£<span id="remainingDisplay">0.00</span></div>
+          </div>
+        </div>
+        <div class="spacer"></div>
+        <progress id="budgetBar" max="100" value="0" style="width:100%;height:12px"></progress>
+      </div>
+
+      <div class="card section">
+        <h2>By Category</h2>
+        <canvas id="byCategory"></canvas>
+      </div>
+
+      <div class="card section">
+        <h2>By Participant</h2>
+        <canvas id="byPerson"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-storage-compat.js"></script>
+
+  <script>
+    /*
+     * 🔧 SETUP: Create a Firebase project at https://console.firebase.google.com
+     * Enable: Authentication (Anonymous), Firestore, and Storage.
+     * Copy your web app config and paste below.
+     */
+    const firebaseConfig = {
+  apiKey: "AIzaSyAzJYMBQsOkSTjJ9PwNEaNyTWmtIXKzBsg",
+  authDomain: "capel-7d741.firebaseapp.com",
+  projectId: "capel-7d741",
+  storageBucket: "capel-7d741.firebasestorage.app",
+  messagingSenderId: "6343873222",
+  appId: "1:6343873222:web:1e5eb55f5a9db19da5bdc7"
+};
+
+    // --- App init ---
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    const storage = firebase.storage();
+
+    // Anonymous sign-in for collaborative editing
+    auth.signInAnonymously().catch(console.error);
+
+    // UI refs
+    const els = {
+      totalPrice: document.getElementById('totalPrice'),
+      jobName: document.getElementById('jobName'),
+      participantName: document.getElementById('participantName'),
+      roomName: document.getElementById('roomName'),
+      createJob: document.getElementById('createJob'),
+      saveJobMeta: document.getElementById('saveJobMeta'),
+      jobIdBadge: document.getElementById('jobIdBadge'),
+      jobIdDisplay: document.getElementById('jobIdDisplay'),
+      jobNameDisplay: document.getElementById('jobNameDisplay'),
+      category: document.getElementById('category'),
+      amount: document.getElementById('amount'),
+      date: document.getElementById('date'),
+      note: document.getElementById('note'),
+      photo: document.getElementById('photo'),
+      addItem: document.getElementById('addItem'),
+      resetForm: document.getElementById('resetForm'),
+      itemsTable: document.getElementById('itemsTable').querySelector('tbody'),
+      itemCount: document.getElementById('itemCount'),
+      totalPriceDisplay: document.getElementById('totalPriceDisplay'),
+      spentDisplay: document.getElementById('spentDisplay'),
+      remainingDisplay: document.getElementById('remainingDisplay'),
+      budgetBar: document.getElementById('budgetBar')
+    };
+
+    // Remember participant locally
+    els.participantName.value = localStorage.getItem('participantName') || '';
+    els.participantName.addEventListener('change', () => {
+      localStorage.setItem('participantName', els.participantName.value.trim());
+    });
+
+    // Global state
+    let currentJobId = localStorage.getItem('currentJobId') || null;
+    let unsubItems = null;
+
+    // Charts
+    let catChart, personChart;
+    function initCharts(){
+      const common = {
+        responsive:true,
+        plugins:{legend:{display:false}},
+        scales:{y:{beginAtZero:true}}
+      };
+      catChart = new Chart(document.getElementById('byCategory'),{type:'bar',data:{labels:['Wages','Materials','Misc'],datasets:[{label:'£',data:[0,0,0]}]},options:common});
+      personChart = new Chart(document.getElementById('byPerson'),{type:'bar',data:{labels:[],datasets:[{label:'£',data:[]}]},options:common});
+    }
+    initCharts();
+
+    function money(n){ return (n||0).toFixed(2); }
+
+    // Create or switch job (id = slug of name + timestamp)
+    els.createJob.addEventListener('click', async () => {
+      const name = (els.jobName.value || '').trim();
+      const total = parseFloat(els.totalPrice.value||'0');
+      if(!name){ alert('Enter a Job Name'); return; }
+      const baseId = name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+      const jobId = baseId + '-' + Date.now().toString().slice(-6);
+      await db.collection('jobs').doc(jobId).set({
+        name,
+        totalPrice: isFinite(total)? total : 0,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      });
+      switchJob(jobId);
+    });
+
+    // Save meta (update total or name)
+    els.saveJobMeta.addEventListener('click', async () => {
+      if(!currentJobId){ alert('No active job'); return; }
+      const name = (els.jobName.value||'').trim();
+      const total = parseFloat(els.totalPrice.value||'0');
+      const payload = {};
+      if(name) payload.name = name;
+      if(isFinite(total)) payload.totalPrice = total;
+      await db.collection('jobs').doc(currentJobId).update(payload);
+    });
+
+    // Switch job helper: attach live listeners
+    async function switchJob(jobId){
+      currentJobId = jobId;
+      localStorage.setItem('currentJobId', jobId);
+      els.jobIdBadge.textContent = 'job: ' + jobId;
+      els.jobIdDisplay.textContent = jobId;
+
+      // Unsub previous items listener
+      if(typeof unsubItems === 'function') unsubItems();
+
+      // Load meta
+      const snap = await db.collection('jobs').doc(jobId).get();
+      const data = snap.data() || {};
+      els.totalPrice.value = data.totalPrice || 0;
+      els.jobName.value = data.name || '';
+      els.jobNameDisplay.textContent = data.name || '—';
+      els.totalPriceDisplay.textContent = money(data.totalPrice || 0);
+
+      // Items live listener
+      unsubItems = db.collection('jobs').doc(jobId).collection('items')
+        .orderBy('createdAt','desc')
+        .onSnapshot(r => renderItems(r.docs.map(d => ({id:d.id, ...d.data()}))));
+    }
+
+    // If we had a job previously, resume it
+    if(currentJobId){ switchJob(currentJobId); }
+
+    // Add item handler
+    els.addItem.addEventListener('click', async () => {
+      if(!currentJobId){ alert('Create or switch to a job first'); return; }
+      const person = (els.participantName.value||'').trim();
+      if(!person){ alert('Enter your name'); return; }
+      const category = els.category.value;
+      const amount = parseFloat(els.amount.value||'0');
+      if(!isFinite(amount) || amount <= 0){ alert('Enter a valid amount'); return; }
+      const note = (els.note.value||'').trim();
+      const date = els.date.value ? new Date(els.date.value) : new Date();
+
+      // Upload photo if present
+      let photoURL = null;
+      const file = els.photo.files[0];
+      if(file){
+        const ref = storage.ref().child(`receipts/${currentJobId}/${Date.now()}_${file.name}`);
+        await ref.put(file);
+        photoURL = await ref.getDownloadURL();
+      }
+
+      await db.collection('jobs').doc(currentJobId).collection('items').add({
+        person, category, amount, note, photoURL,
+        date: firebase.firestore.Timestamp.fromDate(date),
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+      // Reset entry fields (keep participant)
+      els.amount.value = '';
+      els.note.value = '';
+      els.photo.value = '';
+    });
+
+    els.resetForm.addEventListener('click', () => {
+      els.category.value = 'Wages';
+      els.amount.value = '';
+      els.date.value = '';
+      els.note.value = '';
+      els.photo.value = '';
+    });
+
+    // Render items + recompute totals/charts
+    async function renderItems(items){
+      els.itemsTable.innerHTML = '';
+      els.itemCount.textContent = items.length;
+
+      const rows = [];
+      let spent = 0;
+      const byCat = {Wages:0, Materials:0, Misc:0};
+      const byPerson = {};
+
+      for(const it of items){
+        spent += it.amount || 0;
+        if(byCat[it.category] != null) byCat[it.category]+= it.amount||0; else byCat[it.category]= it.amount||0;
+        byPerson[it.person] = (byPerson[it.person]||0) + (it.amount||0);
+
+        const tr = document.createElement('tr');
+        const d = it.date?.toDate ? it.date.toDate() : new Date();
+        tr.innerHTML = `
+          <td>${d.toLocaleDateString()}</td>
+          <td>${it.person||''}</td>
+          <td>${it.category||''}</td>
+          <td>${it.note||''}</td>
+          <td class="right">£${money(it.amount||0)}</td>
+          <td class="center">${it.photoURL ? `<a href="${it.photoURL}" target="_blank" rel="noopener">View</a>` : '—'}</td>
+          <td class="center"><button data-id="${it.id}" class="secondary mini-btn" title="Delete">Delete</button></td>
+        `;
+        tr.querySelector('button').addEventListener('click', () => deleteItem(it.id));
+        els.itemsTable.appendChild(tr);
+      }
+
+      // Update totals
+      const total = parseFloat(els.totalPrice.value||'0');
+      const remaining = Math.max(0, (isFinite(total)? total:0) - spent);
+      els.spentDisplay.textContent = money(spent);
+      els.remainingDisplay.textContent = money(remaining);
+      els.totalPriceDisplay.textContent = money(isFinite(total)? total:0);
+      els.budgetBar.max = isFinite(total) && total>0 ? total : 1;
+      els.budgetBar.value = spent;
+
+      // Update charts
+      catChart.data.datasets[0].data = [byCat.Wages||0, byCat.Materials||0, byCat.Misc||0];
+      catChart.update();
+
+      personChart.data.labels = Object.keys(byPerson);
+      personChart.data.datasets[0].data = Object.values(byPerson);
+      personChart.update();
+    }
+
+    async function deleteItem(id){
+      if(!currentJobId) return;
+      if(!confirm('Delete this item?')) return;
+      await db.collection('jobs').doc(currentJobId).collection('items').doc(id).delete();
+    }
+
+    // Optional: if user pastes a job ID in the badge to switch
+    els.jobIdBadge.addEventListener('click', async ()=>{
+      const id = prompt('Enter existing Job ID to switch to:');
+      if(id){
+        const exists = await db.collection('jobs').doc(id).get();
+        if(exists.exists) switchJob(id); else alert('No job with that ID');
+      }
+    });
+  </script>
+
+  <!--
+    🔐 Firebase Security Rules (paste in Firebase console)
+
+    Firestore rules (simple collaborative – anyone with the link can edit):
+
+    rules_version = '2';
+    service cloud.firestore {
+      match /databases/{database}/documents {
+        match /jobs/{jobId} {
+          allow read, write: if request.auth != null; // anonymous ok
+          match /items/{itemId} {
+            allow read, write: if request.auth != null;
+          }
+        }
+      }
+    }
+
+    Storage rules:
+
+    rules_version = '2';
+    service firebase.storage {
+      match /b/{bucket}/o {
+        match /receipts/{jobId}/{allPaths=**} {
+          allow read, write: if request.auth != null && request.resource.size < 10 * 1024 * 1024; // <10MB
+        }
+      }
+    }
+
+    (Tighten rules for production: restrict by jobId allow-list or owner claims.)
+  -->
+</body>
+</html>
